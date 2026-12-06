@@ -1,0 +1,400 @@
+"RadialMenu"
+
+{
+
+	//--------------------------------------------------------------
+
+	"Orders,Survivor,Alive"
+
+	{
+
+		"Center"
+
+		{
+
+			"command"	"vocalize smartlook"
+
+			"text"		"#L4D_rosetta_look"
+
+		}
+
+		"North"
+
+		{
+
+			"command"	"vocalize PlayerMoveOn"
+
+			"text"		"#L4D_rosetta_letsgo"
+
+		}
+
+		"NorthEast"
+
+		{
+
+			"command"	"vocalize PlayerLeadOn"
+
+			"text"		"#L4D_rosetta_youtakelead"
+
+		}	
+
+		"East"
+
+		{
+
+			"command"	"vocalize PlayerHurryUp"
+
+			"text"		"#L4D_rosetta_hurry"
+
+		}	
+
+		"SouthEast"
+
+		{
+
+			"command"	"vocalize PlayerNiceJob"
+
+			"text"		"#L4D_rosetta_nicejob"
+
+		}	
+
+		"South"
+
+		{
+
+			"command"	"vocalize PlayerWaitHere"
+
+			"text"		"#L4D_rosetta_waithere"
+
+		}
+
+		"SouthWest"
+
+		{
+
+			"command"	"vocalize PlayerToTheRescue"
+
+			"text"		"#L4D_rosetta_totherescue"
+
+		}
+
+		"West"
+
+		{
+
+			"command"	"vocalize PlayerWarnCareful"
+
+			"text"		"#L4D_rosetta_becareful"
+
+		}
+
+		"NorthWest"
+
+		{
+
+			"command"	"vocalize PlayerImWithYou"
+
+			"text"		"#L4D_rosetta_withyou"
+
+		}	
+
+	}
+
+	//--------------------------------------------------------------
+
+	"QA,Survivor,Alive"
+
+	{
+
+		"Center"
+
+		{
+
+			"command"	"vocalize PlayerAskReady"
+
+			"text"		"#L4D_rosetta_ready"
+
+		}
+
+		"North"
+
+		{
+
+			"command"	"vocalize PlayerLaugh"
+
+			"text"		"#L4D_rosetta_laugh"
+
+		}
+
+		"NorthEast"
+
+		{
+
+			"command"	"vocalize PlayerTaunt"
+
+			"text"		"#L4D_rosetta_taunt"
+
+		}
+
+
+
+		"East"
+
+		{
+
+			"command"	"vocalize PlayerNegative"
+
+			"text"		"#L4D_rosetta_negative"
+
+		}
+
+		"SouthEast"
+
+		{
+
+			"command"	"vocalize PlayerNo"
+
+			"text"		"#L4D_rosetta_no"
+
+		}
+
+		"South"
+
+		{
+
+			"command"	"vocalize PlayerSorry"
+
+			"text"		"#L4D_rosetta_sorry"
+
+		}
+
+		"SouthWest"
+
+		{
+
+			"command"	"vocalize PlayerYes"
+
+			"text"		"#L4D_rosetta_yes"
+
+		}
+
+		"West"
+
+		{
+
+			"command"	"vocalize PlayerHurrah"
+
+			"text"		"#L4D_rosetta_hurrah"
+
+		}
+
+		"NorthWest"
+
+		{
+
+			"command"	"vocalize PlayerThanks"
+
+			"text"		"#L4D_rosetta_thankyou"
+
+		}
+
+	}
+
+	
+
+	//--------------------------------------------------------------
+
+	"Orders,Zombie,Alive"
+
+	{
+
+		"Center"
+
+		{
+
+			"command"	"vocalize PlayerZombieTaunt"
+
+			"label"		"#L4D_rosetta_grrrr"
+
+		}
+
+	}
+
+
+
+	//--------------------------------------------------------------
+
+	"QA,Zombie,Alive"
+
+	{
+
+		"Center"
+
+		{
+
+			"command"	"vocalize PlayerZombieTaunt"
+
+			"text"		"#L4D_rosetta_grrrr"
+
+		}
+
+	}
+
+
+
+	//--------------------------------------------------------------
+
+	"Alerts,Zombie,Alive"
+
+	{
+
+		"Center"
+
+		{
+
+			"command"	"vocalize PlayerZombieTaunt"
+
+			"text"		"#L4D_rosetta_grrrr"
+
+		}
+
+	}
+
+
+
+
+    "AstolfoSprays,Survivor,Alive"
+    {
+        "Center"
+        {
+            "command" "ass_place"
+            "text" "Colocar spray"
+        }
+        "North"
+        {
+            "command" "say !astolfocambiar"
+            "text" "Siguiente spray"
+        }
+        "West"
+        {
+            "command" "say !astolfofijo"
+            "text" "Imagen fija"
+        }
+        "East"
+        {
+            "command" "say !astolfoanimado"
+            "text" "Ola ola pasa pasa funk"
+        }
+    }
+    // A.S.S. equipped wheels
+    "AstolfoWheel_both,Survivor,Alive"
+    {
+        "Center"
+        {
+            "command" "ass_place"
+            "text" "Colocar spray"
+        }
+        "West"
+        {
+            "command" "ass_fijo"
+            "text" "Imagen fija"
+        }
+        "East"
+        {
+            "command" "ass_animado"
+            "text" "Ola ola pasa pasa funk"
+        }
+    }
+    "AstolfoWheel_swap,Survivor,Alive"
+    {
+        "Center"
+        {
+            "command" "ass_place"
+            "text" "Colocar spray"
+        }
+        "West"
+        {
+            "command" "ass_animado"
+            "text" "Ola ola pasa pasa funk"
+        }
+        "East"
+        {
+            "command" "ass_fijo"
+            "text" "Imagen fija"
+        }
+    }
+    "AstolfoWheel_still,Survivor,Alive"
+    {
+        "Center"
+        {
+            "command" "ass_place_fijo"
+            "text" "Colocar spray"
+        }
+        "West"
+        {
+            "command" "ass_fijo"
+            "text" "Imagen fija"
+        }
+    }
+    "AstolfoWheel_video,Survivor,Alive"
+    {
+        "Center"
+        {
+            "command" "ass_place_animado"
+            "text" "Colocar spray"
+        }
+        "East"
+        {
+            "command" "ass_animado"
+            "text" "Ola ola pasa pasa funk"
+        }
+    }
+    "AstolfoSlots,Survivor,Alive"
+    {
+        "Center"
+        {
+            "command" "ass_place"
+            "text" "Colocar spray"
+        }
+        "North"
+        {
+            "command" "ass_slot1"
+            "text" "Slot 1"
+        }
+        "NorthEast"
+        {
+            "command" "ass_slot2"
+            "text" "Slot 2"
+        }
+        "East"
+        {
+            "command" "ass_slot3"
+            "text" "Slot 3"
+        }
+        "SouthEast"
+        {
+            "command" "ass_slot4"
+            "text" "Slot 4"
+        }
+        "South"
+        {
+            "command" "ass_slot5"
+            "text" "Slot 5"
+        }
+        "SouthWest"
+        {
+            "command" "ass_slot6"
+            "text" "Slot 6"
+        }
+        "West"
+        {
+            "command" "ass_slot7"
+            "text" "Slot 7"
+        }
+        "NorthWest"
+        {
+            "command" "ass_slot8"
+            "text" "Slot 8"
+        }
+    }
+}

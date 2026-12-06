@@ -1,0 +1,22 @@
+"UnlitGeneric"
+{
+    "$basetexture" "vgui/astolfo_library/radial_6"
+    "$frame" "0"
+    "$ignorez" "1"
+    "$translucent" "1"
+    "$alpha" "0"
+    "$vertexcolor" "1"
+    "$vertexalpha" "1"
+    "$ass_slot" "0"
+    "$ass_shifted" "0"
+    "$ass_hold" "0"
+    "$ass_one" "1"
+    "Proxies"
+    {
+        "ConVar" { "convar" "ass_icon_6" "resultVar" "$ass_slot" }
+        "ConVar" { "convar" "ass_wheel_peek" "resultVar" "$ass_hold" }
+        "ConVar" { "convar" "ass_wheel_peek" "resultVar" "$alpha" }
+        "Add" { "srcVar1" "$ass_slot" "srcVar2" "$ass_one" "resultVar" "$ass_shifted" }
+        "Multiply" { "srcVar1" "$ass_shifted" "srcVar2" "$ass_hold" "resultVar" "$frame" }
+    }
+}

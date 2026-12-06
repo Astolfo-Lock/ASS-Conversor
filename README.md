@@ -1,2 +1,26 @@
-# ASS-Conversor
-Herramienta para facilitar la conversión al mod
+# Conversor A.S.S. v22
+
+Esta carpeta contiene un conversor independiente y una base v22 de Left 4 Dead 2. Los paquetes y el catálogo siguen usando VPK, VGUI y VScript.
+
+## Usar el conversor
+
+1. Con Python 3.10 o posterior, instala las dependencias mediante `python -m pip install -r requirements.txt`.
+2. Abre `Crear_spray_A.S.S.cmd` y elige un video. Si FFmpeg ya está en el PATH o en la carpeta del proyecto, el programa lo detecta. Puedes indicar su ubicación en **Rutas** o aceptar la descarga al exportar.
+3. En **Vista previa**, elige **Inicio** y **Fin** en segundos, o usa **Marcar inicio** y **Marcar fin** a partir de la posición de reproducción. El ajuste **Final del video** toma el final de la fuente. La reproducción del conversor se detiene al llegar al fin del tramo.
+4. Mueve la barra de reproducción al fotograma deseado y pulsa **Usar fotograma actual**. Puedes escribir el tiempo manualmente. La portada se toma de los fotogramas exportados y conserva el ajuste visual que elegiste. Con **Primer fotograma**, la portada sale del inicio del tramo.
+5. Marca **Exportar sin audio** para crear un VPK sin WAV ni caché de sonido. Si eliges audio externo, se recorta en el mismo intervalo de tiempo que el video y se rellena con silencio hasta completar el tramo si termina antes.
+6. Elige un modo de campaña y pulsa **Crear VPK**. Los archivos se guardan en **Sprays exportados** dentro de esta carpeta. La estimación en MiB se actualiza al cambiar el tramo, la resolución, los FPS, el modo o el audio.
+
+## Modos en campaña
+
+- **Una vez y quitar el spray** reproduce el tramo y lo retira al terminar.
+- **Una vez y dejar el último fotograma** reproduce el tramo y deja la imagen final visible.
+- **Repetir en bucle** vuelve a iniciar el tramo y su audio en cada vuelta.
+
+Cada jugador puede reemplazar su spray al colocar otro. La base limpia los sprays al cambiar de mapa, al reiniciar la ronda o cuando sale su dueño.
+
+## Probar en Left 4 Dead 2
+
+**Crear e instalar** y **Rutas → Actualizar Biblioteca** usan la base experimental del conversor. Con el juego cerrado, estas acciones reemplazan la base local de A.S.S. y su CFG de inicio por la v22. **Crear VPK** solo exporta el spray a esta carpeta.
+
+La v22 puede usar paquetes A.S.S. anteriores. Para reproducir los modos nuevos y los paquetes sin audio, usa la base v22. El VPK base de esta carpeta trae el catálogo vacío. Puedes instalar paquetes compatibles y ejecutar **Actualizar Biblioteca** para incorporarlos.

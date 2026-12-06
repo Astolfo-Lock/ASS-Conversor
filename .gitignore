@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.ass-tools/
+.venv/
+/Sprays exportados/
+*.vpk
+!/astolfosprayssystem.vpk
+.env
+.env.*
+*.log
+*.pem
+*.key

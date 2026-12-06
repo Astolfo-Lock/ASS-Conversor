@@ -1,0 +1,2 @@
+::AstolfoCatalogIndex <- ["-", "-"]
+::AstolfoCatalogScales <- {  }

@@ -1,0 +1,16 @@
+"UnlitGeneric"
+{
+    "$basetexture" "vgui/astolfo_library/slot_3"
+    "$frame" "0"
+    "$ignorez" "1"
+    "$vertexcolor" "1"
+    "$vertexalpha" "1"
+    "Proxies"
+    {
+        "ConVar"
+        {
+            "convar" "ass_icon_3"
+            "resultVar" "$frame"
+        }
+    }
+}
