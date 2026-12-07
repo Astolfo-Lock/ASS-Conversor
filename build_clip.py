@@ -28,6 +28,7 @@ class ClipOptions:
     cover: float | None = None
     silent: bool = False
     mode: str = "once"
+    compress: bool = True
 
     def __post_init__(self):
         times = (value for value in (self.start, self.end, self.cover) if value is not None)
@@ -46,9 +47,15 @@ def segment_capacity(bytes_per_frame):
     return min(240, (64 * 1024**2) // bytes_per_frame - 2)
 
 
-def estimated_package_bytes(size, fps, seconds, silent, mode):
+def compressed_sprite(size, fps, compress):
+    return compress and fps > 0 and max(dimensions(size)) >= 256
+
+
+def estimated_package_bytes(size, fps, seconds, silent, mode, *, compress=True):
     width, height = dimensions(size)
     frame_bytes = width * height * 4
+    if compressed_sprite(size, fps, compress):
+        frame_bytes = width * height // 2
     frame_count = max(1, math.ceil(seconds * fps))
     segments = math.ceil(frame_count / segment_capacity(frame_bytes))
     textures = (frame_count + 2 * segments + (mode == "keep")) * frame_bytes
@@ -180,16 +187,28 @@ def gif_frames(path, fps, size):
     return frames
 
 
-def write_vtf(path, frames, size, *, alpha=False):
-    # VTF 7.2, RGBA8888, clamp S/T, no mipmaps or lower-resolution thumbnail.
+def write_vtf(path, frames, size, *, alpha=False, compression=None):
+    # VTF 7.2, clamp S/T, no mipmaps or lower-resolution thumbnail.
     width, height = dimensions(size)
-    flags = 0x30C | (0x2000 if alpha else 0)
+    image_format = {None: 0, "DXT1": 13, "DXT5": 15}[compression]
+    flags = 0x30C | (0x2000 if alpha or compression == "DXT5" else 0)
     header = struct.pack("<4sIIIHHIHH4x3f4xfIBIBBH",
                          b"VTF\0", 7, 2, 80, width, height, flags, len(frames), 0,
-                         0.5, 0.5, 0.5, 1.0, 0, 1, 0xFFFFFFFF, 0, 0, 1)
+                         0.5, 0.5, 0.5, 1.0, image_format, 1, 0xFFFFFFFF, 0, 0, 1)
     with path.open("wb") as output:
         output.write(header.ljust(80, b"\0"))
-        output.writelines(frames)
+        if compression is None:
+            output.writelines(frames)
+            return
+        bytes_per_frame = width * height // (2 if compression == "DXT1" else 1)
+        for frame in frames:
+            dds = io.BytesIO()
+            Image.frombytes("RGBA", (width, height), frame).save(dds, "DDS", pixel_format=compression)
+            data = dds.getbuffer()
+            if data[84:88] != compression.encode("ascii") or len(data) != 128 + bytes_per_frame:
+                raise ValueError("Pillow 11.2.1 o posterior es necesario para comprimir las texturas.")
+            # A legacy DDS header is 128 bytes. The remaining bytes are the BC blocks.
+            output.write(data[128:])
 
 
 def pcm_wav(samples):
@@ -211,8 +230,12 @@ def write_sound_cache(path, sound, audio):
     path.write_bytes(struct.pack("<IIIII", 2, 3, 0, 1, len(record)) + record)
 
 
-def write_sprite(textures, asset, name, frames, size):
-    write_vtf(textures / f"{name}.vtf", frames, size)
+def write_sprite(textures, asset, name, frames, size, compress):
+    compression = None
+    if compress:
+        compression = "DXT5" if any(frame[3::4].count(255) != len(frame) // 4
+                                    for frame in frames) else "DXT1"
+    write_vtf(textures / f"{name}.vtf", frames, size, compression=compression)
     material = f"sprites/{asset}/{name}"
     (textures / f"{name}.vmt").write_text(
         f'"Sprite"\n{{\n    "$basetexture" "{material}"\n'
@@ -222,7 +245,7 @@ def write_sprite(textures, asset, name, frames, size):
 
 
 def write_package(key, label, frames, size, fps, duration, audio, output_root=ROOT, *,
-                  mode="once", cover_frame=None):
+                  mode="once", cover_frame=None, compress=True):
     width, height = dimensions(size)
     scale = WORLD_SPRAY_EDGE / max(width, height)
     package = output_root / f"astolfo_{key}"
@@ -238,8 +261,10 @@ def write_package(key, label, frames, size, fps, duration, audio, output_root=RO
     last_frame = None
     frame_count = 0
     frames = iter(frames)
-    # Keep each animated texture below 64 MiB, including its two hold frames.
-    segment_size = segment_capacity(width * height * 4)
+    compress = compressed_sprite(size, fps, compress)
+    # Budget for DXT5 if a segment has alpha. At supported sizes both DXT formats
+    # fit 240 animation frames plus two hold frames below 64 MiB.
+    segment_size = segment_capacity(width * height * (1 if compress else 4))
     while batch := list(islice(frames, segment_size)):
         index = len(segments)
         name = f"segment_{index:03}"
@@ -251,7 +276,7 @@ def write_package(key, label, frames, size, fps, duration, audio, output_root=RO
         last_frame = batch[-1]
         # The sprite can wrap before a delayed Kill input runs. Hold the last image.
         padding = [batch[-1]] * 2 if fps else []
-        material = write_sprite(textures, asset, name, batch + padding, size)
+        material = write_sprite(textures, asset, name, batch + padding, size, compress)
         segments.append(f'        {{ material = "{material}", frames = {len(batch)} }}')
     if last_frame is None:
         raise ValueError("The spray has no frames")
@@ -259,7 +284,8 @@ def write_package(key, label, frames, size, fps, duration, audio, output_root=RO
         if int(old.stem.split("_")[-1]) >= len(segments):
             old.unlink()
 
-    final_material = write_sprite(textures, asset, "last", [last_frame], size) if mode == "keep" else ""
+    final_material = (write_sprite(textures, asset, "last", [last_frame], size, compress)
+                      if mode == "keep" else "")
     if not final_material:
         for suffix in (".vmt", ".vtf"):
             (textures / ("last" + suffix)).unlink(missing_ok=True)
@@ -350,7 +376,7 @@ def build_video(path, ffmpeg, fps, size, *, key="ola_ola", label="Ola ola pasa p
         frames = iter(lambda: video.read(stride), b"")
         cover = min(count - 1, round((clip.cover - clip.start) * fps)) if clip.cover is not None else None
         return write_package(key, label, frames, size, fps, duration, audio, output_root,
-                             mode=clip.mode, cover_frame=cover)
+                             mode=clip.mode, cover_frame=cover, compress=clip.compress)
 
 
 def main():
@@ -364,11 +390,13 @@ def main():
     parser.add_argument("--normalize", action="store_true", help="set the WAV peak to -3 dBFS")
     parser.add_argument("--fps", type=int, choices=range(1, 61), metavar="1..60")
     parser.add_argument("--size", type=int, choices=TEXTURE_SIZES, default=128)
+    parser.add_argument("--rgba", action="store_true", help="keep uncompressed RGBA8888 textures")
     args = parser.parse_args()
     if args.video:
         if args.wav:
             parser.error("the video spray uses the MP4 audio track")
-        build_video(args.video, args.ffmpeg, args.fps or 30, args.size)
+        build_video(args.video, args.ffmpeg, args.fps or 30, args.size,
+                    clip=ClipOptions(compress=not args.rgba))
         return
     args.fps = args.fps or 24
     if bool(args.gif or args.image) != bool(args.wav):
@@ -422,7 +450,8 @@ def main():
         parser.error("WAV duration must match the animation within one frame")
 
     key, label = ("imagen_fija", "Imagen fija") if args.image else ("animacion", "Animacion")
-    write_package(key, label, frames, args.size, 0 if args.image else args.fps, duration, audio)
+    write_package(key, label, frames, args.size, 0 if args.image else args.fps, duration, audio,
+                  compress=not args.rgba)
 
 
 if __name__ == "__main__":

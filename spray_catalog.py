@@ -98,13 +98,22 @@ def preview(package, registration):
             return cover
     material = MATERIAL.search(registration)
     if material:
-        # The generator's VTF 7.2 is RGBA8888 with no mipmaps or low-res image.
+        # Exported VTF 7.2 sprites have no mipmaps or low-res image.
         data = package.read("materials/" + material[1] + ".vtf", 128 * 1024**2)
         magic, major, minor, offset, w, h = struct.unpack_from("<4sIIIHH", data)
-        fmt, mipmaps, low_format, low_w, low_h = struct.unpack_from("<IBIBB", data, 52)
-        if (magic, major, minor, fmt, mipmaps, low_w, low_h) == (b"VTF\0", 7, 2, 0, 1, 0, 0):
-            frame_size = w * h * 4
-            first = Image.frombytes("RGBA", (w, h), data[offset:offset + frame_size])
+        fmt, mipmaps, _, low_w, low_h = struct.unpack_from("<IBIBB", data, 52)
+        if (magic, major, minor, mipmaps, low_w, low_h) == (b"VTF\0", 7, 2, 1, 0, 0) and fmt in (0, 13, 15):
+            frame_size = (w * h * 4 if fmt == 0 else
+                          ((w + 3) // 4) * ((h + 3) // 4) * (8 if fmt == 13 else 16))
+            def decode_frame(frame):
+                start = offset + frame * frame_size
+                pixels = data[start:start + frame_size]
+                if fmt == 0:
+                    return Image.frombytes("RGBA", (w, h), pixels)
+                codec = (1, "DXT1") if fmt == 13 else (3, "DXT5")
+                return Image.frombytes("RGBA", (w, h), pixels, "bcn", codec)
+
+            first = decode_frame(0)
             frame_count = struct.unpack_from("<H", data, 24)[0]
             if frame_count == 0:
                 return cover if cover is not None else first
@@ -113,8 +122,7 @@ def preview(package, registration):
             step = max(1, frame_count // 16)
             sample = min(frame_count - 1, frame_count // 2 + step)
             for frame in (sample, *range(0, frame_count, step)):
-                start = offset + frame * frame_size
-                candidate = Image.frombytes("RGBA", (w, h), data[start:start + frame_size])
+                candidate = decode_frame(frame)
                 luminance = candidate.convert("L")
                 if ImageStat.Stat(luminance).mean[0] >= 32:
                     content = luminance.point(lambda value: 255 if value > 16 else 0).getbbox()

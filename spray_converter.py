@@ -19,8 +19,10 @@ from spray_catalog import Package
 
 
 ROOT = Path(__file__).resolve().parent
-EXPORTS = ROOT / "Sprays exportados"
-TOOLS = ROOT / ".ass-tools"
+FROZEN = getattr(sys, "frozen", False)
+PORTABLE_DIR = Path(sys.executable).resolve().parent if FROZEN else ROOT
+EXPORTS = PORTABLE_DIR / "Sprays exportados"
+TOOLS = PORTABLE_DIR / ".ass-tools"
 BASE_VPK = "astolfosprayssystem.vpk"
 INIT_CFG = "astolfo_preview_init.cfg"
 HIDDEN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -48,6 +50,9 @@ def find_game():
 
 
 def find_ffmpeg():
+    bundled = ROOT / "tools/ffmpeg.exe"
+    if FROZEN and bundled.is_file():
+        return bundled
     system = shutil.which("ffmpeg")
     if system:
         return Path(system)
@@ -59,6 +64,8 @@ def find_ffmpeg():
 
 
 def download_ffmpeg():
+    if FROZEN:
+        raise ValueError("Extrae la carpeta completa del conversor o selecciona FFmpeg en Rutas.")
     python = Path(sys.executable)
     if python.name.lower() == "pythonw.exe":
         python = python.with_name("python.exe")

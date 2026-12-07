@@ -1,4 +1,4 @@
-# Conversor A.S.S. v22
+# Conversor A.S.S. v23
 
 Esta carpeta contiene un conversor independiente y una base v22 de Left 4 Dead 2. Los paquetes y el catálogo siguen usando VPK, VGUI y VScript.
 
@@ -11,6 +11,12 @@ Esta carpeta contiene un conversor independiente y una base v22 de Left 4 Dead 2
 5. Marca **Exportar sin audio** para crear un VPK sin WAV ni caché de sonido. Si eliges audio externo, se recorta en el mismo intervalo de tiempo que el video y se rellena con silencio hasta completar el tramo si termina antes.
 6. Elige un modo de campaña y pulsa **Crear VPK**. Los archivos se guardan en **Sprays exportados** dentro de esta carpeta. La estimación en MiB se actualiza al cambiar el tramo, la resolución, los FPS, el modo o el audio.
 
+
+## Compresión de animaciones
+
+**Comprimir VTF** se activa por defecto para animaciones con un lado mayor de 256 o 512 px. Usa DXT1 en texturas opacas y DXT5 si hay transparencia. Desmarca la casilla para exportar en RGBA8888. La estimación utiliza el peso de DXT1 y puede quedar por debajo del tamaño real si hay transparencia.
+
+La compresión conserva la resolución, los FPS, el WAV y el tamaño en campaña. Las miniaturas de Biblioteca y F7 se generan como texturas RGBA8888. En una prueba con el mismo tramo y audio de «angeles» (10,5 s a 512 px y 30 FPS), el VPK pasó de 343,87 MB a 42,80 MB con DXT1, un ahorro del 87,55 %.
 ## Modos en campaña
 
 - **Una vez y quitar el spray** reproduce el tramo y lo retira al terminar.
@@ -21,6 +27,6 @@ Cada jugador puede reemplazar su spray al colocar otro. La base limpia los spray
 
 ## Probar en Left 4 Dead 2
 
-**Crear e instalar** y **Rutas → Actualizar Biblioteca** usan la base experimental del conversor. Con el juego cerrado, estas acciones reemplazan la base local de A.S.S. y su CFG de inicio por la v22. **Crear VPK** solo exporta el spray a esta carpeta.
+**Crear e instalar** y **Rutas → Actualizar Biblioteca** usan la base experimental del conversor. Con el juego cerrado, estas acciones reemplazan la base local de A.S.S. y su CFG de inicio por la base incluida. **Crear VPK** solo exporta el spray a esta carpeta.
 
 La v22 puede usar paquetes A.S.S. anteriores. Para reproducir los modos nuevos y los paquetes sin audio, usa la base v22. El VPK base de esta carpeta trae el catálogo vacío. Puedes instalar paquetes compatibles y ejecutar **Actualizar Biblioteca** para incorporarlos.

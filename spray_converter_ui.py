@@ -692,7 +692,7 @@ class Converter(QMainWindow):
         super().__init__()
         self.job = None
         self.accent = ACCENT
-        self.setWindowTitle("A.S.S. v22 · Conversor experimental")
+        self.setWindowTitle("A.S.S. v23 · Conversor")
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFixedSize(870, 590)
@@ -894,8 +894,14 @@ class Converter(QMainWindow):
         mode_label = caption("REPRODUCCIÓN EN CAMPAÑA")
         mode_label.setBuddy(self.mode)
         edit.addWidget(self.stack(mode_label, self.mode))
+        options = QHBoxLayout()
         self.silent = QCheckBox("Exportar sin audio")
-        edit.addWidget(self.silent)
+        self.compress = QCheckBox("Comprimir VTF")
+        self.compress.setChecked(True)
+        self.compress.setToolTip("Comprime las animaciones de 256 y 512 px. Desmarca para usar RGBA8888.")
+        options.addWidget(self.silent)
+        options.addWidget(self.compress)
+        edit.addLayout(options)
 
         swatch_row = QHBoxLayout()
         swatch_row.addWidget(button("Cambiar color", self.select_color))
@@ -909,6 +915,7 @@ class Converter(QMainWindow):
         for control in (self.clip_start, self.clip_end, self.cover_time):
             control.valueChanged.connect(self.update_clip)
         self.silent.toggled.connect(self.update_clip)
+        self.compress.toggled.connect(self.update_dimensions)
         self.mode.currentIndexChanged.connect(self.update_clip)
         layout.addLayout(edit, 1)
         return page
@@ -1122,7 +1129,8 @@ class Converter(QMainWindow):
         end, start = self.clip_end_time(), self.clip_start.value()
         if end is not None and end > start and (not automatic or square or self.preview.aspect is not None):
             weight = estimated_package_bytes(size, self.fps.value(), end - start,
-                                             self.silent.isChecked(), self.mode.currentData())
+                                             self.silent.isChecked(), self.mode.currentData(),
+                                             compress=self.compress.isChecked())
             summary += f" · ≈ {weight / 1024**2:.1f} MiB"
         self.output_dimensions.setText(summary)
         self.preview.dimensions.setText(summary)
@@ -1159,7 +1167,7 @@ class Converter(QMainWindow):
         try:
             clip = ClipOptions(start=self.clip_start.value(), end=self.clip_end_time(),
                                cover=cover if cover >= 0 else None, silent=self.silent.isChecked(),
-                               mode=self.mode.currentData())
+                               mode=self.mode.currentData(), compress=self.compress.isChecked())
         except ValueError as error:
             self.status.setText(str(error))
             return
