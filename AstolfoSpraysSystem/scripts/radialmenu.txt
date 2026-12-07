@@ -359,42 +359,42 @@
         "North"
         {
             "command" "ass_slot1"
-            "text" "Slot 1"
+            "text" " "
         }
         "NorthEast"
         {
             "command" "ass_slot2"
-            "text" "Slot 2"
+            "text" " "
         }
         "East"
         {
             "command" "ass_slot3"
-            "text" "Slot 3"
+            "text" " "
         }
         "SouthEast"
         {
             "command" "ass_slot4"
-            "text" "Slot 4"
+            "text" " "
         }
         "South"
         {
             "command" "ass_slot5"
-            "text" "Slot 5"
+            "text" " "
         }
         "SouthWest"
         {
             "command" "ass_slot6"
-            "text" "Slot 6"
+            "text" " "
         }
         "West"
         {
             "command" "ass_slot7"
-            "text" "Slot 7"
+            "text" " "
         }
         "NorthWest"
         {
             "command" "ass_slot8"
-            "text" "Slot 8"
+            "text" " "
         }
     }
 }

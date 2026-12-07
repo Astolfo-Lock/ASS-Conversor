@@ -37,7 +37,7 @@ RADIAL_ICON_SIZE = 36
 CATALOG_COLUMNS = 3
 PAGE_SIZE = CATALOG_COLUMNS * 2
 MARKER = '    // A.S.S. equipped wheels'
-ADDON_VERSION = 22
+ADDON_VERSION = 24
 WHEEL_BIND = "+ass_wheel"
 PLACE_BIND = "ass_place"
 CONTROL_PANEL = UI / "astolfo_controls.res"
@@ -135,7 +135,6 @@ def window_label(name, text, x, y, width, font="DefaultMedium", color="240 240 2
 
 def window_button(name, label, command, x, y, width, up, down, tab, footer=False,
                   height=21, **settings):
-    height = 15 if footer else height
     common = dict(xpos=x, ypos=y, wide=width, tall=height,
                   visible=1, enabled=1, tabPosition=tab, ActivationType=1,
                   labelText=label, navUp=up, navDown=down, command=command,
@@ -255,7 +254,7 @@ def catalog_page(slot, page, catalog):
     # Paint navigation labels separately so returning keeps the slot image clean.
     controls += window_label("ReturnLabel", "VOLVER", *catalog_position(337, 258), 56, layer=1)
     controls += window_button("Return", "", "ASSReturn",
-                              *catalog_position(337, 262), 56, "Clear", "Clear", 14,
+                              *catalog_position(337, 258), 56, "Clear", "Clear", 14,
                               footer=True, zpos=2)
     if page > 0:
         controls += window_label("PreviousLabel", "ANTERIOR", *catalog_position(124, 258),
@@ -299,9 +298,11 @@ def library_resource(stock, catalog):
         dropdown = panel(name, "DropDownMenu", xpos=left, ypos=top, wide=58, tall=58,
                          zpos=2, visible=1, enabled=1, command=catalog_name(slot, 0),
                          navUp=up, navDown=down, tabPosition=slot, noblindnavigation=1)
+        # Require the press to start on the slot. A release from the open
+        # catalog may reach the wheel when the flyout loses mouse capture.
         button = panel("BtnDropButton", "L4D360HybridButton", xpos=0, ypos=0,
                        wide=58, tall=58, wideatopen=216, style="DropDownButton",
-                       labelText="", visible=1, enabled=1, ActivationType=2,
+                       labelText="", visible=1, enabled=1, ActivationType=0,
                        proportionalToParent=1, command=catalog_name(slot, 0))
         button = button.replace('"wideatopen" "216"',
                                 '"wideatopen" "216" [$WIN32WIDE]\n        "wideatopen" "110" [!$WIN32WIDE]')
@@ -314,16 +315,17 @@ def library_resource(stock, catalog):
     controls += panel("LibraryBackArrow", "ImagePanel", xpos=back_x, ypos=back_y,
                       wide=15, tall=15, visible=1, mouseinputenabled=0,
                       scaleImage=1, image="icon_button_arrow_left")
-    controls += window_button("Close", "Volver", "Back",
-                              *page_position(31, 270), 112,
-                              "Slot_8", "Controls", 9, footer=True)
+    # AudioVideo restores the previous frame through its Back key handler.
+    # The generic Close command leaves the main menu hidden.
+    controls += window_label("LibraryBackHint", "Esc para volver",
+                             *page_position(31, 270), 135)
     controls_x, controls_y = page_position(276, 267)
     menu = panel("Controls", "DropDownMenu", xpos=controls_x, ypos=controls_y, wide=132,
                  tall=21, visible=1, enabled=1, command="FlmASS_Controls",
-                 navUp="Close", navDown="Slot_1", tabPosition=10, noblindnavigation=1)
+                 navUp="Slot_8", navDown="Slot_1", tabPosition=9, noblindnavigation=1)
     trigger = panel("BtnDropButton", "L4D360HybridButton", xpos=0, ypos=0, wide=132,
                     tall=21, wideatopen=132, style="DropDownButton", labelText="Configurar teclas",
-                    visible=1, enabled=1, ActivationType=2, proportionalToParent=1,
+                    visible=1, enabled=1, ActivationType=0, proportionalToParent=1,
                     command="FlmASS_Controls")
     controls += append_controls(menu, trigger)
     controls += flyout("FlmASS_Controls", CONTROL_PANEL, CATALOG_VIEW_WIDTH,
@@ -347,7 +349,7 @@ def control_page():
         controls += window_label(name, text, *catalog_position(21, y), 370, layer=1)
     controls += window_label("ReturnLabel", "VOLVER", *catalog_position(337, 258), 56, layer=1)
     controls += window_button("Return", "", "ASSReturn",
-                              *catalog_position(337, 262), 56, "Return", "Return", 1, zpos=2,
+                              *catalog_position(337, 258), 56, "Return", "Return", 1, zpos=2,
                               defaultBgColor_override="0 0 0 0")
     return f'"{CONTROL_PANEL.as_posix()}"\n{{\n{controls}}}\n'
 
@@ -362,9 +364,11 @@ def slot_wheel():
         }
 """
     for slot, direction in enumerate(DIRECTIONS, start=1):
+        # A nonempty label keeps the native wedge selectable. Its visible
+        # caption comes from the numbered tile or spray thumbnail.
         controls += (f'        "{direction}"\n        {{\n'
                      f'            "command" "ass_slot{slot}"\n'
-                     f'            "text" "Slot {slot}"\n        }}\n')
+                     '            "text" " "\n        }\n')
     return controls + "    }\n"
 
 

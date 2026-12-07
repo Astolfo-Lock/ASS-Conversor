@@ -2,6 +2,6 @@
 {
     "addonSteamAppID" "550"
     "addontitle" "A.S.S. - Sistema base"
-    "addonversion" "22"
+    "addonversion" "24"
     "addonDescription" "Motor, biblioteca y selector para paquetes de sprays A.S.S."
 }

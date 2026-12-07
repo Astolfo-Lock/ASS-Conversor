@@ -1,6 +1,6 @@
-# Conversor A.S.S. v23
+# Conversor A.S.S. v24
 
-Esta carpeta contiene un conversor independiente y una base v22 de Left 4 Dead 2. Los paquetes y el catálogo siguen usando VPK, VGUI y VScript.
+El conversor incluye la base v24 de A.S.S. para Left 4 Dead 2. Los paquetes y el catálogo siguen usando VPK, VGUI y VScript.
 
 ## Usar el conversor
 
@@ -29,4 +29,6 @@ Cada jugador puede reemplazar su spray al colocar otro. La base limpia los spray
 
 **Crear e instalar** y **Rutas → Actualizar Biblioteca** usan la base experimental del conversor. Con el juego cerrado, estas acciones reemplazan la base local de A.S.S. y su CFG de inicio por la base incluida. **Crear VPK** solo exporta el spray a esta carpeta.
 
-La v22 puede usar paquetes A.S.S. anteriores. Para reproducir los modos nuevos y los paquetes sin audio, usa la base v22. El VPK base de esta carpeta trae el catálogo vacío. Puedes instalar paquetes compatibles y ejecutar **Actualizar Biblioteca** para incorporarlos.
+La base v24 admite paquetes A.S.S. anteriores. El VPK base de esta carpeta trae el catálogo vacío. Puedes instalar paquetes compatibles y ejecutar **Actualizar Biblioteca** para incorporarlos.
+
+La v24 evita que seleccionar una tarjeta de spray abra también el espacio que queda debajo. **Volver** en el catálogo y en **Configurar teclas** regresa a la rueda. Desde la pantalla principal de la Biblioteca, pulsa **Esc** para volver al menú de L4D2. En campaña, la rueda A.S.S. usa miniaturas o números y los espacios vacíos quedan en silencio.

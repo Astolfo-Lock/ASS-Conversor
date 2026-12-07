@@ -171,7 +171,7 @@
         "ControlName" "L4D360HybridButton"
         "fieldName" "Return"
         "xpos" "340"
-        "ypos" "354"
+        "ypos" "350"
         "wide" "56"
         "tall" "21"
         "visible" "1"

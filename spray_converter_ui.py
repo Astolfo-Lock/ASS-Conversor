@@ -692,7 +692,7 @@ class Converter(QMainWindow):
         super().__init__()
         self.job = None
         self.accent = ACCENT
-        self.setWindowTitle("A.S.S. v23 · Conversor")
+        self.setWindowTitle("A.S.S. v24 · Conversor")
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFixedSize(870, 590)
@@ -736,7 +736,7 @@ class Converter(QMainWindow):
         row.setSpacing(12)
         brand = QLabel("A.S.S.")
         brand.setObjectName("wordmark")
-        title = caption("Conversor experimental v22", "heading")
+        title = caption("Conversor A.S.S. v24", "heading")
         for label in (brand, title):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             row.addWidget(label)

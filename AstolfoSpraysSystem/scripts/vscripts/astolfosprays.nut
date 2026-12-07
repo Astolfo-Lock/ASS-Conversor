@@ -182,10 +182,7 @@
             command == "!astolfospray animado" ? "astolfo.ola-ola" : null
         if (slot >= 0) {
             direct = LoadWheel(player)[slot]
-            if (direct == "-") {
-                ClientPrint(player, 3, "[AstolfoSprays] Slot " + (slot + 1) + " vacio.")
-                return
-            }
+            if (direct == "-") return
         }
         if (direct != null) {
             local match = -1
