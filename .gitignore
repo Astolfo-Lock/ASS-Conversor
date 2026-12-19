@@ -4,9 +4,9 @@ __pycache__/
 .venv/
 /Sprays exportados/
 *.vpk
-!/astolfosprayssystem.vpk
 .env
 .env.*
 *.log
 *.pem
 *.key
+.ass-language.json

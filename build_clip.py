@@ -1,5 +1,6 @@
 """Bake an image or GIF and WAV for AstolfoSpraysSystem."""
 import argparse
+from ass_language import tr
 from dataclasses import dataclass
 import io
 from itertools import islice
@@ -33,14 +34,14 @@ class ClipOptions:
     def __post_init__(self):
         times = (value for value in (self.start, self.end, self.cover) if value is not None)
         if any(not math.isfinite(value) or value < 0 for value in times):
-            raise ValueError("Los tiempos deben ser positivos o cero.")
+            raise ValueError(tr("Los tiempos deben ser positivos o cero.", "Times must be zero or positive."))
         if self.end is not None and self.end <= self.start:
-            raise ValueError("El fin debe quedar después del inicio.")
+            raise ValueError(tr("El fin debe quedar después del inicio.", "The end must be after the start."))
         if self.cover is not None and (self.cover < self.start or
                                        (self.end is not None and self.cover >= self.end)):
-            raise ValueError("La miniatura debe quedar dentro del tramo elegido.")
+            raise ValueError(tr("La miniatura debe quedar dentro del tramo elegido.", "The thumbnail must be within the selected range."))
         if self.mode not in PLAYBACK_MODES:
-            raise ValueError("Modo de reproducción desconocido.")
+            raise ValueError(tr("Modo de reproducción desconocido.", "Unknown playback mode."))
 
 
 def segment_capacity(bytes_per_frame):
@@ -58,7 +59,7 @@ def estimated_package_bytes(size, fps, seconds, silent, mode, *, compress=True):
         frame_bytes = width * height // 2
     frame_count = max(1, math.ceil(seconds * fps))
     segments = math.ceil(frame_count / segment_capacity(frame_bytes))
-    textures = (frame_count + 2 * segments + (mode == "keep")) * frame_bytes
+    textures = (frame_count + 2 * segments + 1) * frame_bytes
     audio = 0 if silent else math.ceil(frame_count / fps * 44100) * 2
     return textures + audio + segments * 384 + 32 * 1024
 
@@ -71,7 +72,7 @@ class SquareCrop:
 
     def __post_init__(self):
         if not (0 < self.fraction <= 1 and 0 <= self.x <= 1 and 0 <= self.y <= 1):
-            raise ValueError("El recorte debe estar dentro del video.")
+            raise ValueError(tr("El recorte debe estar dentro del video.", "The crop must be within the video."))
 
     def bounds(self, width, height):
         edge = min(width, height) * self.fraction
@@ -108,7 +109,7 @@ def probe_aspect(path, ffmpeg):
     )
     aspect = source_aspect(probe.stderr)
     if aspect is None:
-        raise ValueError("No se pudo determinar la proporción del video.")
+        raise ValueError(tr("No se pudo determinar la proporción del video.", "Could not determine the video aspect ratio."))
     return aspect
 
 
@@ -130,7 +131,7 @@ def scale_filter(width, height, *, fill=False, multiple=1):
 
 def volume_filter(gain_db):
     if not 0 <= gain_db <= MAX_GAIN_DB:
-        raise ValueError(f"El aumento de volumen debe estar entre 0 y {MAX_GAIN_DB} dB.")
+        raise ValueError(tr(f"El aumento de volumen debe estar entre 0 y {MAX_GAIN_DB} dB.", f"The volume boost must be between 0 and {MAX_GAIN_DB} dB."))
     filters = f"aformat=sample_rates=44100:channel_layouts=mono,volume={gain_db - 3}dB"
     if gain_db > 3:
         filters += ",alimiter=limit=0.891251:level=0:latency=1"
@@ -206,7 +207,7 @@ def write_vtf(path, frames, size, *, alpha=False, compression=None):
             Image.frombytes("RGBA", (width, height), frame).save(dds, "DDS", pixel_format=compression)
             data = dds.getbuffer()
             if data[84:88] != compression.encode("ascii") or len(data) != 128 + bytes_per_frame:
-                raise ValueError("Pillow 11.2.1 o posterior es necesario para comprimir las texturas.")
+                raise ValueError(tr("Pillow 11.2.1 o posterior es necesario para comprimir las texturas.", "Pillow 11.2.1 or later is required for texture compression."))
             # A legacy DDS header is 128 bytes. The remaining bytes are the BC blocks.
             output.write(data[128:])
 
@@ -284,11 +285,7 @@ def write_package(key, label, frames, size, fps, duration, audio, output_root=RO
         if int(old.stem.split("_")[-1]) >= len(segments):
             old.unlink()
 
-    final_material = (write_sprite(textures, asset, "last", [last_frame], size, compress)
-                      if mode == "keep" else "")
-    if not final_material:
-        for suffix in (".vmt", ".vtf"):
-            (textures / ("last" + suffix)).unlink(missing_ok=True)
+    final_material = write_sprite(textures, asset, "last", [last_frame], size, compress)
     sound = ""
     if audio is not None:
         sounds.mkdir(parents=True, exist_ok=True)
@@ -300,22 +297,37 @@ def write_package(key, label, frames, size, fps, duration, audio, output_root=RO
         (package / "sound/sound.cache").unlink(missing_ok=True)
     cover = Image.frombytes("RGBA", (width, height), thumbnail).convert("RGB")
     edge = max(width, height)
-    ImageOps.pad(cover, (edge, edge)).save(package / "addonimage.jpg", quality=92)
+    cover = ImageOps.pad(cover, (edge, edge))
+    cover.save(package / "addonimage.jpg", quality=92)
+    spray_id = f"astolfo.{key.replace('_', '-')}"
+    preview_name = key.replace("_", "-")
+    preview_dir = package / "materials/vgui/astolfo_previews"
+    preview_dir.mkdir(parents=True, exist_ok=True)
+    preview_image = cover.resize((128, 128), Image.Resampling.LANCZOS).convert("RGBA")
+    write_vtf(preview_dir / f"{preview_name}.vtf", [preview_image.tobytes()], 128)
+    (preview_dir / f"{preview_name}.vmt").write_text(
+        f'"UnlitGeneric"\n{{\n    "$basetexture" "vgui/astolfo_previews/{preview_name}"\n'
+        '    "$ignorez" "1"\n    "$vertexcolor" "1"\n    "$vertexalpha" "1"\n}\n',
+        encoding="ascii",
+    )
     (package / "addoninfo.txt").write_text(
-        f'"AddonInfo"\n{{\n    "addonSteamAppID" "550"\n'
+        tr(f'"AddonInfo"\n{{\n    "addonSteamAppID" "550"\n'
         f'    "addontitle" "A.S.S. - {label}"\n    "addonversion" "1"\n'
-        '    "addonDescription" "Paquete de spray. Requiere el sistema base A.S.S."\n}\n',
+        '    "addonDescription" "Paquete de spray. Requiere el sistema base A.S.S."\n}\n', f'"AddonInfo"\n{{\n    "addonSteamAppID" "550"\n'
+        f'    "addontitle" "A.S.S. - {label}"\n    "addonversion" "1"\n'
+        '    "addonDescription" "Spray package. Requires the A.S.S. base mod."\n}\n'),
         encoding="utf-8")
 
     script_name = f"astolfo_package_{key}"
-    (scripts / "mapspawn_addon.nut").write_text(
+    (scripts / "mapspawn_addon.nut").unlink(missing_ok=True)
+    (scripts / "director_base_addon.nut").write_text(
         f'IncludeScript("{script_name}", {{}})\n', encoding="ascii")
     (scripts / f"{script_name}.nut").write_text(
-        f'local spray = {{\n    version = 1, id = "astolfo.{key.replace("_", "-")}",\n'
+        f'local spray = {{\n    version = 1, id = "{spray_id}",\n'
         f'    label = "{label}", sound = "{sound}", fps = {float(fps)},\n'
         f'    duration = {duration:.6f}, scale = {scale},\n'
         f'    mode = "{mode}", final_material = "{final_material}",\n'
-        f'    cover_selected = {str(cover_frame is not None).lower()},\n'
+        f'    cover_selected = {str(cover_frame is not None).lower()}, preview = true,\n'
         '    segments = [\n' + ',\n'.join(segments) + '\n    ]\n}\n\n'
         'if (!("AstolfoSprayPackages" in getroottable())) ::AstolfoSprayPackages <- {}\n'
         'if (spray.id in ::AstolfoSprayPackages) {\n'
@@ -340,7 +352,7 @@ def build_video(path, ffmpeg, fps, size, *, key="ola_ola", label="Ola ola pasa p
     width, height = dimensions(size)
     if square_crop is not None:
         if width != height:
-            raise ValueError("El recorte cuadrado necesita una resolución cuadrada.")
+            raise ValueError(tr("El recorte cuadrado necesita una resolución cuadrada.", "Square cropping requires a square resolution."))
         filters = f"fps={fps},{square_crop.video_filter(width)}"
     else:
         if crop:
@@ -361,7 +373,7 @@ def build_video(path, ffmpeg, fps, size, *, key="ola_ola", label="Ola ola pasa p
         stride = width * height * 4
         count, remainder = divmod(video.seek(0, 2), stride)
         if not count or remainder:
-            raise ValueError("El tramo no contiene un fotograma completo.")
+            raise ValueError(tr("El tramo no contiene un fotograma completo.", "The selected range contains no complete frame."))
         audio = None
         duration = count / fps
         if not clip.silent:

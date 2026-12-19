@@ -1,4 +1,6 @@
 """PyQt6 interface for the A.S.S. video converter."""
+import ass_language
+from ass_language import tr
 from dataclasses import replace
 from pathlib import Path
 import re
@@ -19,10 +21,11 @@ from build_clip import (
     MAX_GAIN_DB, TEXTURE_SIZES, ClipOptions, SquareCrop, automatic_dimensions, estimated_package_bytes,
     scale_filter, source_aspect, volume_filter,
 )
-from spray_converter import EXPORTS, create_spray, download_ffmpeg, find_ffmpeg, find_game, refresh_library
+from spray_converter import EXPORTS, create_spray, download_ffmpeg, find_ffmpeg, find_game
 
 
 VIDEO_TYPES = {".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v", ".mpeg", ".mpg"}
+CONVERTER_VERSION = 31
 ACCENT = "#ff3c3c"
 
 STYLE = """
@@ -103,7 +106,7 @@ class TitleBar(QWidget):
 
 class CropImage(QLabel):
     def __init__(self):
-        super().__init__("SIN VIDEO")
+        super().__init__(tr("SIN VIDEO", "NO VIDEO"))
         self.selection = SquareCrop()
         self.editing = False
         self.drag = None
@@ -112,7 +115,7 @@ class CropImage(QLabel):
         self.editing = editing
         self.drag = None
         self.setCursor(Qt.CursorShape.OpenHandCursor if editing else Qt.CursorShape.ArrowCursor)
-        self.setToolTip("Arrastra el marco para elegir qué parte del video se exportará." if editing else "")
+        self.setToolTip(tr("Arrastra el marco para elegir qué parte del video se exportará.", "Drag the frame to choose which part of the video to export.") if editing else "")
         self.update()
 
     def picture(self):
@@ -221,9 +224,9 @@ class SprayPreview(QWidget):
         self.dimensions = caption("", "muted")
         layout.addWidget(self.dimensions)
         actions = QHBoxLayout()
-        self.play_button = button("Reproducir", self.toggle_playback, "previewPlay")
-        self.stop_button = button("Detener", self.stop_playback, "previewStop")
-        self.crop_button = button("Ver recorte", self.toggle_crop_editor)
+        self.play_button = button(tr("Reproducir", "Play"), self.toggle_playback, "previewPlay")
+        self.stop_button = button(tr("Detener", "Stop"), self.stop_playback, "previewStop")
+        self.crop_button = button(tr("Ver recorte", "Show crop"), self.toggle_crop_editor)
         actions.addWidget(self.play_button)
         actions.addWidget(self.stop_button)
         actions.addWidget(self.crop_button)
@@ -236,12 +239,12 @@ class SprayPreview(QWidget):
         self.crop_size.setRange(25, 100)
         self.crop_size.setValue(100)
         self.crop_size.valueChanged.connect(self.resize_crop)
-        self.crop_label = caption("Recorte 100 %", "muted")
+        self.crop_label = caption(tr("Recorte 100 %", "Crop 100 %"), "muted")
         self.crop_label.setBuddy(self.crop_size)
-        self.crop_size.setAccessibleName("Tamaño del recorte")
+        self.crop_size.setAccessibleName(tr("Tamaño del recorte", "Crop size"))
         controls.addWidget(self.crop_label)
         controls.addWidget(self.crop_size, 1)
-        controls.addWidget(button("Restablecer", self.reset_crop))
+        controls.addWidget(button(tr("Restablecer", "Reset"), self.reset_crop))
         layout.addWidget(self.crop_controls)
         self.crop_controls.hide()
         self.crop_button.hide()
@@ -288,7 +291,7 @@ class SprayPreview(QWidget):
         self.aspect = None
         self.aspect_changed.emit()
         self.pending = (ffmpeg, video)
-        self.image.setText("CARGANDO…" if ffmpeg else "VISTA PREVIA SIN FFMPEG")
+        self.image.setText(tr("CARGANDO…", "LOADING…") if ffmpeg else tr("VISTA PREVIA SIN FFMPEG", "PREVIEW WITHOUT FFMPEG"))
         if self.process.state() == QProcess.ProcessState.NotRunning:
             self.start()
         else:
@@ -323,7 +326,7 @@ class SprayPreview(QWidget):
             if not self.playing_video and not self.preparing_audio:
                 self.display(pixmap)
         elif not self.playing_video and not self.preparing_audio:
-            self.image.setText("FOTOGRAMA NO DISPONIBLE")
+            self.image.setText(tr("FOTOGRAMA NO DISPONIBLE", "FRAME UNAVAILABLE"))
 
     def process_error(self, error):
         if error == QProcess.ProcessError.FailedToStart:
@@ -332,7 +335,7 @@ class SprayPreview(QWidget):
     def update_buttons(self):
         playing = self.player.playbackState() == QMediaPlayer.PlaybackState.PlayingState
         mux_busy = self.mux.state() != QProcess.ProcessState.NotRunning
-        self.play_button.setText("Pausar" if playing else "Reproducir")
+        self.play_button.setText(tr("Pausar", "Pause") if playing else tr("Reproducir", "Play"))
         self.play_button.setEnabled(bool(self.source) and not (self.preparing_audio or mux_busy))
         self.stop_button.setEnabled(self.playing_video or self.preparing_audio)
 
@@ -416,16 +419,16 @@ class SprayPreview(QWidget):
 
     def prepare_audio(self, ffmpeg, video, audio):
         if not ffmpeg:
-            self.image.setText("ELIGE FFMPEG EN RUTAS")
+            self.image.setText(tr("ELIGE FFMPEG EN RUTAS", "SELECT FFMPEG IN PATHS"))
             return
         try:
             self.preview_audio = TemporaryDirectory(prefix="ass-preview-", ignore_cleanup_errors=True)
         except OSError:
-            self.image.setText("NO SE PUDO PREPARAR LA VISTA PREVIA")
+            self.image.setText(tr("NO SE PUDO PREPARAR LA VISTA PREVIA", "COULD NOT PREPARE PREVIEW"))
             return
         self.preview_file = Path(self.preview_audio.name) / "preview.mp4"
         self.preparing_audio = True
-        self.image.setText("PREPARANDO AUDIO…")
+        self.image.setText(tr("PREPARANDO AUDIO…", "PREPARING AUDIO…"))
         self.update_buttons()
         inputs = ["-i", video]
         if audio:
@@ -449,7 +452,7 @@ class SprayPreview(QWidget):
             self.play_file(self.preview_file)
         else:
             self.clear_preview_audio()
-            self.image.setText("NO SE PUDO PREPARAR EL AUDIO")
+            self.image.setText(tr("NO SE PUDO PREPARAR EL AUDIO", "COULD NOT PREPARE AUDIO"))
         self.update_buttons()
 
     def audio_error(self, error):
@@ -491,7 +494,7 @@ class SprayPreview(QWidget):
         editing = self.square and self.editing_crop
         self.image.set_editing(editing)
         self.crop_button.setVisible(self.square)
-        self.crop_button.setText("Ver recorte" if editing else "Editar recorte")
+        self.crop_button.setText(tr("Ver recorte", "Show crop") if editing else tr("Editar recorte", "Edit crop"))
         self.crop_controls.setVisible(editing)
         self.render_current()
 
@@ -501,7 +504,7 @@ class SprayPreview(QWidget):
 
     def resize_crop(self, percent):
         self.image.selection = replace(self.image.selection, fraction=percent / 100)
-        self.crop_label.setText(f"Recorte {percent} %")
+        self.crop_label.setText(tr(f"Recorte {percent} %", f"Crop {percent} %"))
         self.render_current()
 
     def reset_crop(self):
@@ -538,7 +541,7 @@ class SprayPreview(QWidget):
     def playback_error(self, error, detail):
         if self.playing_video and error == self.player.error():
             self.stop_playback()
-            self.image.setText("NO SE PUDO REPRODUCIR EL VIDEO")
+            self.image.setText(tr("NO SE PUDO REPRODUCIR EL VIDEO", "COULD NOT PLAY VIDEO"))
             self.image.setToolTip(detail)
 
     def clear_preview_audio(self):
@@ -563,7 +566,7 @@ class SprayPreview(QWidget):
         if not self.poster.isNull():
             self.display(self.poster)
         elif self.source:
-            self.image.setText("FOTOGRAMA NO DISPONIBLE")
+            self.image.setText(tr("FOTOGRAMA NO DISPONIBLE", "FRAME UNAVAILABLE"))
         self.update_buttons()
 
     def suspend(self):
@@ -599,18 +602,18 @@ class DropZone(QFrame):
         layout.setContentsMargins(18, 15, 16, 15)
         labels = QVBoxLayout()
         labels.setSpacing(4)
-        labels.addWidget(caption("ARRASTRA UN VIDEO"))
-        self.filename = caption("MP4, MKV, MOV, WEBM o AVI", "muted")
+        labels.addWidget(caption(tr("ARRASTRA UN VIDEO", "DROP A VIDEO")))
+        self.filename = caption(tr("MP4, MKV, MOV, WEBM o AVI", "MP4, MKV, MOV, WEBM or AVI"), "muted")
         self.filename.setMinimumWidth(0)
         labels.addWidget(self.filename)
         layout.addLayout(labels, 1)
-        self.choose_button = button("ELEGIR VIDEO", self.select)
+        self.choose_button = button(tr("ELEGIR VIDEO", "CHOOSE VIDEO"), self.select)
         layout.addWidget(self.choose_button)
         self.path = ""
 
     def select(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Elegir video", "", "Video (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.mpeg *.mpg);;Todos (*)")
+            self, tr("Elegir video", "Choose video"), "", tr("Video (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.mpeg *.mpg);;Todos (*)", "Video (*.mp4 *.mkv *.mov *.webm *.avi *.m4v *.mpeg *.mpg);;All files (*)"))
         if path:
             self.picked.emit(path)
 
@@ -657,7 +660,7 @@ class ConversionJob(QThread):
     failed = pyqtSignal(str)
 
     def __init__(self, arguments, ffmpeg, install, parent, *, automatic=False, crop=False,
-                 square_crop=None, gain_db=0, clip=ClipOptions(), refresh=False):
+                 square_crop=None, gain_db=0, clip=ClipOptions()):
         super().__init__(parent)
         self.arguments = arguments
         self.ffmpeg = ffmpeg
@@ -667,21 +670,16 @@ class ConversionJob(QThread):
         self.square_crop = square_crop
         self.gain_db = gain_db
         self.clip = clip
-        self.refresh = refresh
 
     def run(self):
         try:
-            if self.refresh:
-                refresh_library(*self.arguments)
-                self.done.emit("Biblioteca A.S.S. actualizada")
-                return
             ffmpeg = Path(self.ffmpeg) if self.ffmpeg else download_ffmpeg()
             if not self.ffmpeg:
                 self.ffmpeg_ready.emit(str(ffmpeg))
             package = create_spray(*self.arguments, ffmpeg, self.install, self.progress.emit,
                                    automatic=self.automatic, crop=self.crop,
                                    square_crop=self.square_crop, gain_db=self.gain_db, clip=self.clip)
-            prefix = "Instalado y agregado a la Biblioteca" if self.install else "VPK creado"
+            prefix = tr("Spray instalado", "Spray installed") if self.install else tr("VPK creado", "VPK created")
             self.done.emit(f"{prefix} · {package.name}")
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             self.failed.emit(str(error))
@@ -692,7 +690,7 @@ class Converter(QMainWindow):
         super().__init__()
         self.job = None
         self.accent = ACCENT
-        self.setWindowTitle("A.S.S. v24 · Conversor")
+        self.setWindowTitle(tr(f"A.S.S. v{CONVERTER_VERSION} · Conversor", f"A.S.S. v{CONVERTER_VERSION} · Converter"))
         self.setWindowFlag(Qt.WindowType.FramelessWindowHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFixedSize(870, 590)
@@ -736,14 +734,22 @@ class Converter(QMainWindow):
         row.setSpacing(12)
         brand = QLabel("A.S.S.")
         brand.setObjectName("wordmark")
-        title = caption("Conversor A.S.S. v24", "heading")
+        title = caption(tr(f"Conversor A.S.S. v{CONVERTER_VERSION}", f"A.S.S. Converter v{CONVERTER_VERSION}"), "heading")
         for label in (brand, title):
             label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
             row.addWidget(label)
         row.addStretch()
+        self.language_picker = QComboBox()
+        self.language_picker.addItem("Español", "es")
+        self.language_picker.addItem("English", "en")
+        self.language_picker.setCurrentIndex(self.language_picker.findData(ass_language.language))
+        self.language_picker.setFixedWidth(105)
+        self.language_picker.currentIndexChanged.connect(
+            lambda _: ass_language.change_language(self, self.language_picker.currentData()))
+        row.addWidget(self.language_picker)
         close = button("×", self.close, "close")
-        close.setAccessibleName("Cerrar")
-        close.setToolTip("Cerrar")
+        close.setAccessibleName(tr("Cerrar", "Close"))
+        close.setToolTip(tr("Cerrar", "Close"))
         close.setFixedSize(38, 36)
         row.addWidget(close)
         return bar
@@ -756,7 +762,7 @@ class Converter(QMainWindow):
         menu.setContentsMargins(0, 11, 15, 0)
         menu.setSpacing(15)
         self.navigation = QButtonGroup(self)
-        for index, title in enumerate(("GENERAL", "VISTA PREVIA", "RUTAS", "REDES")):
+        for index, title in enumerate(("GENERAL", tr("VISTA PREVIA", "PREVIEW"), tr("RUTAS", "PATHS"), tr("REDES", "LINKS"))):
             control = button(title)
             control.setProperty("role", "nav")
             control.setCheckable(True)
@@ -777,18 +783,18 @@ class Converter(QMainWindow):
         fields.addWidget(self.drop)
 
         self.name = QLineEdit()
-        self.name.setPlaceholderText("Nombre en la Biblioteca")
-        caption_name = caption("NOMBRE DEL SPRAY")
+        self.name.setPlaceholderText(tr("Nombre en la Biblioteca", "Name in the library"))
+        caption_name = caption(tr("NOMBRE DEL SPRAY", "SPRAY NAME"))
         caption_name.setBuddy(self.name)
         fields.addWidget(self.stack(caption_name, self.name))
 
         volume = QHBoxLayout()
-        volume_label = caption("VOLUMEN DEL SPRAY")
+        volume_label = caption(tr("VOLUMEN DEL SPRAY", "SPRAY VOLUME"))
         self.gain = QSlider(Qt.Orientation.Horizontal)
         self.gain.setRange(0, MAX_GAIN_DB)
         self.gain.setPageStep(6)
         volume_label.setBuddy(self.gain)
-        self.gain.setAccessibleName("Aumento de volumen del spray en dB")
+        self.gain.setAccessibleName(tr("Aumento de volumen del spray en dB", "Spray volume boost in dB"))
         self.gain_value = caption("+0 dB", "muted")
         self.gain_value.setMinimumWidth(48)
         self.gain.valueChanged.connect(self.update_gain)
@@ -800,7 +806,7 @@ class Converter(QMainWindow):
         options = QHBoxLayout()
         options.setSpacing(14)
         self.resolution = QComboBox()
-        self.resolution.addItem("Automático", True)
+        self.resolution.addItem(tr("Automático", "Automatic"), True)
         self.resolution.addItem("Manual", False)
         self.width_choice = QComboBox()
         self.height_choice = QComboBox()
@@ -809,9 +815,9 @@ class Converter(QMainWindow):
                 control.addItem(str(size), size)
             control.setCurrentIndex(1)
         self.framing = QComboBox()
-        self.framing.addItem("Encajar", "fit")
-        self.framing.addItem("Llenar (recortar)", "fill")
-        self.framing.addItem("Recorte cuadrado", "square")
+        self.framing.addItem(tr("Encajar", "Fit"), "fit")
+        self.framing.addItem(tr("Llenar (recortar)", "Fill (crop)"), "fill")
+        self.framing.addItem(tr("Recorte cuadrado", "Square crop"), "square")
         self.fps = QSpinBox()
         self.fps.setRange(1, 60)
         self.fps.setValue(30)
@@ -819,9 +825,9 @@ class Converter(QMainWindow):
         for control in (self.resolution, self.width_choice, self.height_choice, self.framing):
             control.currentIndexChanged.connect(self.update_dimensions)
         self.fps.valueChanged.connect(self.update_dimensions)
-        self.width_label = caption("LADO MAYOR")
-        for label, control in ((caption("FORMATO"), self.resolution), (self.width_label, self.width_choice),
-                               (caption("ALTO"), self.height_choice), (caption("AJUSTE"), self.framing),
+        self.width_label = caption(tr("LADO MAYOR", "LONG EDGE"))
+        for label, control in ((caption(tr("FORMATO", "FORMAT")), self.resolution), (self.width_label, self.width_choice),
+                               (caption(tr("ALTO", "HEIGHT")), self.height_choice), (caption(tr("AJUSTE", "FRAMING")), self.framing),
                                (caption("FPS"), self.fps)):
             label.setBuddy(control)
             field = self.stack(label, control)
@@ -831,7 +837,7 @@ class Converter(QMainWindow):
         fields.addLayout(options)
         self.output_dimensions = caption("", "muted")
         fields.addWidget(self.output_dimensions)
-        self.open_crop = button("Encuadrar en Vista previa", self.open_crop_editor)
+        self.open_crop = button(tr("Encuadrar en Vista previa", "Adjust framing in Preview"), self.open_crop_editor)
         fields.addWidget(self.open_crop, alignment=Qt.AlignmentFlag.AlignLeft)
         fields.addStretch()
         return page
@@ -844,13 +850,13 @@ class Converter(QMainWindow):
         layout.addWidget(self.preview)
         edit = QVBoxLayout()
         edit.setSpacing(8)
-        edit.addWidget(caption("TRAMO DEL VIDEO"))
+        edit.addWidget(caption(tr("TRAMO DEL VIDEO", "VIDEO RANGE")))
         times = QHBoxLayout()
         self.clip_start = self.time_field()
         self.clip_end = self.time_field()
-        self.clip_end.setSpecialValueText("Final del video")
-        for control, name, action in ((self.clip_start, "INICIO", "Marcar inicio"),
-                                      (self.clip_end, "FIN", "Marcar fin")):
+        self.clip_end.setSpecialValueText(tr("Final del video", "End of video"))
+        for control, name, action in ((self.clip_start, tr("INICIO", "START"), tr("Marcar inicio", "Mark start")),
+                                      (self.clip_end, tr("FIN", "END"), tr("Marcar fin", "Mark end"))):
             label = caption(name)
             label.setBuddy(control)
             column = QVBoxLayout()
@@ -862,7 +868,7 @@ class Converter(QMainWindow):
         edit.addLayout(times)
 
         self.scrub = QSlider(Qt.Orientation.Horizontal)
-        self.scrub.setAccessibleName("Posición de reproducción")
+        self.scrub.setAccessibleName(tr("Posición de reproducción", "Playback position"))
         self.scrub.setRange(0, 0)
         self.scrub.setEnabled(False)
         self.scrub.setTracking(False)
@@ -877,34 +883,35 @@ class Converter(QMainWindow):
 
         self.cover_time = self.time_field()
         self.cover_time.setMinimum(-0.01)
-        self.cover_time.setSpecialValueText("Primer fotograma")
+        self.cover_time.setSpecialValueText(tr("Primer fotograma", "First frame"))
         self.cover_time.setValue(-0.01)
-        cover_label = caption("MINIATURA")
+        cover_label = caption(tr("MINIATURA", "THUMBNAIL"))
         cover_label.setBuddy(self.cover_time)
         edit.addWidget(cover_label)
         cover = QHBoxLayout()
         cover.addWidget(self.cover_time, 1)
-        cover.addWidget(button("Usar fotograma actual", lambda: self.mark_time(self.cover_time)))
+        cover.addWidget(button(tr("Usar fotograma actual", "Use current frame"), lambda: self.mark_time(self.cover_time)))
         edit.addLayout(cover)
 
         self.mode = QComboBox()
-        self.mode.addItem("Una vez y quitar el spray", "once")
-        self.mode.addItem("Una vez y dejar el último fotograma", "keep")
-        self.mode.addItem("Repetir en bucle", "loop")
-        mode_label = caption("REPRODUCCIÓN EN CAMPAÑA")
+        self.mode.addItem(tr("Una vez y quitar el spray", "Play once and remove spray"), "once")
+        self.mode.addItem(tr("Una vez y dejar el último fotograma", "Play once and keep last frame"), "keep")
+        self.mode.addItem(tr("Repetir en bucle", "Loop"), "loop")
+        mode_label = caption(tr("REPRODUCCIÓN PREDETERMINADA", "DEFAULT PLAYBACK MODE"))
+        self.mode.setToolTip(tr("Se puede cambiar en la biblioteca del juego. Los tres modos se incluyen en el VPK.", "Change this in the in-game library. All three modes are supported."))
         mode_label.setBuddy(self.mode)
         edit.addWidget(self.stack(mode_label, self.mode))
         options = QHBoxLayout()
-        self.silent = QCheckBox("Exportar sin audio")
-        self.compress = QCheckBox("Comprimir VTF")
+        self.silent = QCheckBox(tr("Exportar sin audio", "Export without audio"))
+        self.compress = QCheckBox(tr("Comprimir VTF", "Compress VTF"))
         self.compress.setChecked(True)
-        self.compress.setToolTip("Comprime las animaciones de 256 y 512 px. Desmarca para usar RGBA8888.")
+        self.compress.setToolTip(tr("Comprime las animaciones de 256 y 512 px. Desmarca para usar RGBA8888.", "Compress animations at 256 and 512 px. Uncheck to use RGBA8888."))
         options.addWidget(self.silent)
         options.addWidget(self.compress)
         edit.addLayout(options)
 
         swatch_row = QHBoxLayout()
-        swatch_row.addWidget(button("Cambiar color", self.select_color))
+        swatch_row.addWidget(button(tr("Cambiar color", "Change color"), self.select_color))
         self.swatch = QLabel()
         self.swatch.setFixedSize(30, 30)
         self.swatch.setStyleSheet(f"background: {self.accent}; border: 1px solid #666;")
@@ -930,7 +937,7 @@ class Converter(QMainWindow):
 
     def mark_time(self, field):
         if not self.preview.playing_video:
-            self.status.setText("Reproduce el video y elige un momento de la vista previa.")
+            self.status.setText(tr("Reproduce el video y elige un momento de la vista previa.", "Play the video and choose a point in the preview."))
             return
         pending = self.preview.pending_seek
         position = (pending if pending is not None else self.preview.player.position()) / 1000
@@ -969,7 +976,7 @@ class Converter(QMainWindow):
         self.update_dimensions()
 
     def select_color(self):
-        color = QColorDialog.getColor(QColor(self.accent), self, "Color de la interfaz")
+        color = QColorDialog.getColor(QColor(self.accent), self, tr("Color de la interfaz", "Interface color"))
         if color.isValid():
             self.accent = color.name()
             self.swatch.setStyleSheet(f"background: {self.accent}; border: 1px solid #666;")
@@ -980,22 +987,20 @@ class Converter(QMainWindow):
         fields = QVBoxLayout(page)
         fields.setContentsMargins(0, 10, 2, 0)
         fields.setSpacing(14)
-        self.audio = self.path_field(fields, "AUDIO EXTERNO", "", "Usar el audio del video",
-                                     lambda: self.select_file("Elegir audio", "Audio (*.wav *.mp3 *.ogg *.m4a *.flac);;Todos (*)"))
+        self.audio = self.path_field(fields, tr("AUDIO EXTERNO", "EXTERNAL AUDIO"), "", tr("Usar el audio del video", "Use video audio"),
+                                     lambda: self.select_file(tr("Elegir audio", "Choose audio"), tr("Audio (*.wav *.mp3 *.ogg *.m4a *.flac);;Todos (*)", "Audio (*.wav *.mp3 *.ogg *.m4a *.flac);;All files (*)")))
         game = find_game()
-        self.game = self.path_field(fields, "LEFT 4 DEAD 2", str(game) if game else "", "Carpeta del juego",
-                                    lambda: QFileDialog.getExistingDirectory(self, "Carpeta de Left 4 Dead 2"))
+        self.game = self.path_field(fields, "LEFT 4 DEAD 2", str(game) if game else "", tr("Carpeta del juego", "Game folder"),
+                                    lambda: QFileDialog.getExistingDirectory(self, tr("Carpeta de Left 4 Dead 2", "Left 4 Dead 2 folder")))
         ffmpeg = find_ffmpeg()
-        self.ffmpeg = self.path_field(fields, "FFMPEG", str(ffmpeg) if ffmpeg else "", "Detectar o descargar",
-                                      lambda: self.select_file("Elegir FFmpeg", "Ejecutable (*.exe)"))
+        self.ffmpeg = self.path_field(fields, "FFMPEG", str(ffmpeg) if ffmpeg else "", tr("Detectar o descargar", "Detect or download"),
+                                      lambda: self.select_file(tr("Elegir FFmpeg", "Choose FFmpeg"), tr("Ejecutable (*.exe)", "Executable (*.exe)")))
         refresh_preview = QTimer(self)
         refresh_preview.setSingleShot(True)
         refresh_preview.setInterval(350)
         refresh_preview.timeout.connect(self.update_preview)
         self.ffmpeg.textChanged.connect(lambda _: refresh_preview.start())
         self.audio.textChanged.connect(lambda _: refresh_preview.start())
-        fields.addWidget(button("Actualizar Biblioteca", self.update_library),
-                         alignment=Qt.AlignmentFlag.AlignLeft)
         fields.addStretch()
         return page
 
@@ -1004,7 +1009,7 @@ class Converter(QMainWindow):
         layout = QVBoxLayout(page)
         layout.setContentsMargins(0, 10, 2, 0)
         layout.setSpacing(14)
-        layout.addWidget(caption("Enlaces de Astolfo-Lock", "heading"))
+        layout.addWidget(caption(tr("Enlaces de Astolfo-Lock", "Astolfo-Lock links"), "heading"))
         links = QHBoxLayout()
         links.setSpacing(8)
         for label, address in (
@@ -1031,15 +1036,15 @@ class Converter(QMainWindow):
         self.progress.setRange(0, 1)
         self.progress.setValue(0)
         bottom.addWidget(self.progress)
-        self.status = caption("Listo para convertir", "muted")
+        self.status = caption(tr("Listo para convertir", "Ready to convert"), "muted")
         self.status.setWordWrap(True)
         bottom.addWidget(self.status)
         actions = QHBoxLayout()
         actions.setSpacing(8)
-        actions.addWidget(button("Carpeta de sprays", self.open_exports))
+        actions.addWidget(button(tr("Carpeta de sprays", "Spray folder"), self.open_exports))
         actions.addStretch()
-        self.export = button("Crear VPK", lambda: self.start(False))
-        self.install = button("Crear e instalar", lambda: self.start(True), "primary")
+        self.export = button(tr("Crear VPK", "Create VPK"), lambda: self.start(False))
+        self.install = button(tr("Crear e instalar", "Create and install"), lambda: self.start(True), "primary")
         actions.addWidget(self.export)
         actions.addWidget(self.install)
         bottom.addLayout(actions)
@@ -1071,7 +1076,7 @@ class Converter(QMainWindow):
             if value := browse():
                 entry.setText(value)
 
-        controls.addWidget(button("ELEGIR", choose))
+        controls.addWidget(button(tr("ELEGIR", "BROWSE"), choose))
         name = caption(label)
         name.setBuddy(entry)
         layout.addWidget(self.stack(name, row))
@@ -1113,19 +1118,19 @@ class Converter(QMainWindow):
         self.resolution.setEnabled(not square)
         self.open_crop.setVisible(square)
         if square:
-            self.width_label.setText("TAMAÑO")
+            self.width_label.setText(tr("TAMAÑO", "SIZE"))
             size = (width, width)
             description = f"{width} × {width} px"
         elif automatic and self.preview.aspect is None:
-            self.width_label.setText("LADO MAYOR")
+            self.width_label.setText(tr("LADO MAYOR", "LONG EDGE"))
             size = (width, width)
-            description = f"lado mayor de {width} px (automático)"
+            description = tr(f"lado mayor de {width} px (automático)", f"long edge of {width} px (automatic)")
         else:
-            self.width_label.setText("LADO MAYOR" if automatic else "ANCHO")
+            self.width_label.setText(tr("LADO MAYOR", "LONG EDGE") if automatic else tr("ANCHO", "WIDTH"))
             size = (automatic_dimensions(width, self.preview.aspect) if automatic
                     else (width, self.height_choice.currentData()))
             description = f"{size[0]} × {size[1]} px"
-        summary = f"Salida · {description} · {self.fps.value()} FPS"
+        summary = tr(f"Salida · {description} · {self.fps.value()} FPS", f"Output · {description} · {self.fps.value()} FPS")
         end, start = self.clip_end_time(), self.clip_start.value()
         if end is not None and end > start and (not automatic or square or self.preview.aspect is not None):
             weight = estimated_package_bytes(size, self.fps.value(), end - start,
@@ -1151,16 +1156,16 @@ class Converter(QMainWindow):
             EXPORTS.mkdir(parents=True, exist_ok=True)
             QDesktopServices.openUrl(QUrl.fromLocalFile(str(EXPORTS)))
         except OSError as error:
-            QMessageBox.warning(self, "Carpeta de sprays", str(error))
+            QMessageBox.warning(self, tr("Carpeta de sprays", "Spray folder"), str(error))
 
     def start(self, install):
         video, label = self.drop.path, self.name.text().strip()
         if not video or not label:
-            self.status.setText("Elige un video y escribe el nombre del spray.")
+            self.status.setText(tr("Elige un video y escribe el nombre del spray.", "Choose a video and enter a spray name."))
             return
         ffmpeg = self.ffmpeg.text().strip()
         if not ffmpeg and QMessageBox.question(
-                self, "Preparar FFmpeg", "¿Descargar FFmpeg a la carpeta del conversor?") != QMessageBox.StandardButton.Yes:
+                self, tr("Preparar FFmpeg", "Set up FFmpeg"), tr("¿Descargar FFmpeg a la carpeta del conversor?", "Download FFmpeg to the converter folder?")) != QMessageBox.StandardButton.Yes:
             return
         audio = self.audio.text().strip()
         cover = self.cover_time.value()
@@ -1181,16 +1186,12 @@ class Converter(QMainWindow):
         job = ConversionJob(arguments, ffmpeg, install, self, automatic=automatic,
                             crop=framing == "fill", square_crop=square_crop, gain_db=self.gain.value(),
                             clip=clip)
-        self.start_job(job, "Preparando la conversión…" if ffmpeg else "Descargando FFmpeg…")
-
-    def update_library(self):
-        game = Path(self.game.text().strip())
-        job = ConversionJob((game,), "", False, self, refresh=True)
-        self.start_job(job, "Actualizando Biblioteca A.S.S.…")
+        self.start_job(job, tr("Preparando la conversión…", "Preparing conversion…") if ffmpeg else tr("Descargando FFmpeg…", "Downloading FFmpeg…"))
 
     def start_job(self, job, status):
         self.preview.suspend()
         self.pages.setEnabled(False)
+        self.language_picker.setEnabled(False)
         self.export.setEnabled(False)
         self.install.setEnabled(False)
         self.progress.setRange(0, 0)
@@ -1204,11 +1205,12 @@ class Converter(QMainWindow):
         self.job.start()
 
     def show_error(self, message):
-        self.status.setText("La operación quedó pendiente.")
-        QMessageBox.warning(self, "Conversor A.S.S.", message)
+        self.status.setText(tr("La operación quedó pendiente.", "The operation could not be completed."))
+        QMessageBox.warning(self, tr("Conversor A.S.S.", "A.S.S. Converter"), message)
 
     def job_finished(self):
         self.pages.setEnabled(True)
+        self.language_picker.setEnabled(True)
         self.export.setEnabled(True)
         self.install.setEnabled(True)
         self.progress.setRange(0, 1)
@@ -1218,7 +1220,7 @@ class Converter(QMainWindow):
 
     def closeEvent(self, event):
         if self.job and self.job.isRunning():
-            self.status.setText("Espera a que termine la conversión antes de cerrar.")
+            self.status.setText(tr("Espera a que termine la conversión antes de cerrar.", "Wait for conversion to finish before closing."))
             event.ignore()
             return
         self.preview.stop()
