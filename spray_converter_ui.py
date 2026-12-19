@@ -25,7 +25,7 @@ from spray_converter import EXPORTS, create_spray, download_ffmpeg, find_ffmpeg,
 
 
 VIDEO_TYPES = {".mp4", ".mkv", ".mov", ".webm", ".avi", ".m4v", ".mpeg", ".mpg"}
-CONVERTER_VERSION = 31
+CONVERTER_VERSION = "31.1"
 ACCENT = "#ff3c3c"
 
 STYLE = """

@@ -1,13 +1,13 @@
-# Conversor A.S.S. v31 bilingüe
+# Conversor A.S.S. v31.1 bilingüe
 
-[English documentation](README.en.md) | [Descargar ZIP](https://github.com/Astolfo-Lock/ASS-Conversor/archive/refs/heads/main.zip)
+[English documentation](README.en.md) | [Descargar la última versión](https://github.com/Astolfo-Lock/ASS-Conversor/releases/latest)
 
 Convierte videos en paquetes de sprays para Left 4 Dead 2. Los paquetes se usan con el sistema base A.S.S. de Workshop.
 
 ## Usar el conversor
 
-1. Con Python 3.10 o posterior, instala las dependencias mediante `python -m pip install -r requirements.txt`.
-2. Abre `Crear_spray_A.S.S.cmd` y elige un video. Si FFmpeg ya está en el PATH o en la carpeta del proyecto, el programa lo detecta. Puedes indicar su ubicación en **Rutas** o aceptar la descarga al exportar.
+1. Instala Python 3.10 o posterior si todavía no lo tienes. Extrae el ZIP del conversor en una carpeta donde puedas escribir.
+2. Abre `Crear_spray_A.S.S.cmd`. La primera vez crea `.venv` dentro de la carpeta del conversor y descarga allí PyQt6 y Pillow automáticamente. En los siguientes inicios reutiliza esas dependencias. Elige un video. Si FFmpeg ya está en el PATH o en la carpeta del proyecto, el programa lo detecta. Puedes indicar su ubicación en **Rutas** o aceptar la descarga al exportar.
 3. En **Vista previa**, elige **Inicio** y **Fin** en segundos, o usa **Marcar inicio** y **Marcar fin** a partir de la posición de reproducción. El ajuste **Final del video** toma el final de la fuente. La reproducción del conversor se detiene al llegar al fin del tramo.
 4. Mueve la barra de reproducción al fotograma deseado y pulsa **Usar fotograma actual**. Puedes escribir el tiempo manualmente. La portada se toma de los fotogramas exportados y conserva el ajuste visual que elegiste. Con **Primer fotograma**, la portada sale del inicio del tramo.
 5. Marca **Exportar sin audio** para crear un VPK sin WAV ni caché de sonido. Si eliges audio externo, se recorta en el mismo intervalo de tiempo que el video y se rellena con silencio hasta completar el tramo si termina antes.
@@ -48,8 +48,12 @@ Si quitas un spray asignado a la rueda, su espacio se asigna automáticamente mi
 
 El conversor exporta solamente el VPK del spray. La base A.S.S. se instala por separado desde Workshop. Si usaste el conversor anterior y conservas `left4dead2/addons/astolfosprayssystem.vpk`, desactiva esa copia local en **Complementos** para usar la base de Workshop.
 
-## Idioma
+## Idioma del conversor
 
-Cambia entre Español e English con el selector superior del conversor. El mod bilingüe detecta el idioma del cliente al cargar una campaña. Puedes elegir manualmente con `!asslang es`, `!asslang en` o volver a la detección automática con `!asslang auto`. Regresa a la biblioteca para ver los cambios. Instala solamente un VPK base.
+Cambia entre Español e English con el selector superior del conversor. El programa recuerda tu elección.
+
+## Idioma del mod en L4D2
+
+El mod bilingüe detecta el idioma del cliente al cargar una campaña. Puedes elegir manualmente con `!asslang es`, `!asslang en` o volver a la detección automática con `!asslang auto`. Regresa a la biblioteca para ver los cambios.
 
 Con la base v32, abre **Biblioteca A.S.S. > Textos del spray** para mostrar u ocultar los avisos al seleccionar y colocar sprays. Ejecuta `!reloadsprays teclas` una vez para actualizar los atajos de versiones anteriores.

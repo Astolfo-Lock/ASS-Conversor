@@ -1,13 +1,13 @@
-# A.S.S. Converter v31 bilingual
+# A.S.S. Converter v31.1 bilingual
 
-[Documentación en español](README.md) | [Download ZIP](https://github.com/Astolfo-Lock/ASS-Conversor/archive/refs/heads/main.zip)
+[Documentación en español](README.md) | [Download the latest release](https://github.com/Astolfo-Lock/ASS-Conversor/releases/latest)
 
 Convert videos into spray packages for Left 4 Dead 2. The bilingual A.S.S. base supports all compatible spray packages.
 
 ## Using the converter
 
-1. Install Python 3.10 or later and run `python -m pip install -r requirements.txt`.
-2. Open `Crear_spray_A.S.S.cmd` and choose a video. The converter detects FFmpeg on your PATH or in the project folder. You can also select it under **Paths**, or allow the download when exporting.
+1. Install Python 3.10 or later if necessary. Extract the converter ZIP into a writable folder.
+2. Open `Crear_spray_A.S.S.cmd`. On first launch it creates a `.venv` folder inside the converter directory and automatically downloads PyQt6 and Pillow there. Later launches reuse those dependencies. Choose a video. The converter detects FFmpeg on your PATH or in the project folder. You can also select it under **Paths**, or allow the download when exporting.
 3. Under **Preview**, select a start and end time in seconds or use **Mark start** and **Mark end** at the current playback position. Choose **End of video** to use the source duration.
 4. Select the thumbnail using **Use current frame** or enter a time manually. **First frame** uses the beginning of the selected clip.
 5. Choose **Export without audio** to omit WAV and sound cache data. External audio is trimmed to the same interval as the video and padded with silence when necessary.
@@ -47,6 +47,12 @@ You can choose your own bindings under **Options → Keyboard/Mouse → Edit key
 
 If a spray assigned to the wheel is removed, that slot falls back to automatic assignment while the spray is absent. Existing mode and wheel settings remain compatible with either language edition.
 
-Use the language selector at the top of the converter. The bilingual mod detects the client language when entering a campaign. Use `!asslang en`, `!asslang es` or `!asslang auto` to override or restore automatic language detection. Return to the library to see the changes. Enable only one base VPK.
+## Converter language
+
+Use the language selector at the top of the converter. The program remembers your choice.
+
+## Mod language in L4D2
+
+The bilingual mod detects the client language when entering a campaign. Use `!asslang en`, `!asslang es` or `!asslang auto` to override or restore automatic language detection. Return to the library to see the changes.
 
 With the v32 base, open **A.S.S. Library > Spray text** to show or hide selection and placement notifications. Run `!reloadsprays keys` once to update shortcuts from earlier versions.
